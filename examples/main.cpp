@@ -1,4 +1,5 @@
 #include "InputWords.h"
+#include "gInfer/GrammarH.h"
 #include "midi_handler/MidiFile.h"
 #include "midi_handler/Options.h"
 #include <algorithm>
@@ -460,7 +461,7 @@ int main(int argc, char** argv) {
     }
     exit(0);*/
     //words.erase(words.begin()+5000, words.end());
-    cout << words.size() << " words" << endl;
+    cout << words.size() << " words to train. " << to_test.size() << " words to test." << endl;
     double avg_score = 0.0;
     double avg_log10s = 0.0;
     double avg_log2s = 0.0;
@@ -525,6 +526,13 @@ int main(int argc, char** argv) {
             train_words = words;
         }*/
         train_words.push_back(vector<Symbol::Symbol>());
+        std::unordered_map<int, Symbol::Symbol> mTerms;
+        for (auto t: terms) {
+            mTerms[t.id] = t;
+        }
+        /*GrammarH::GrammarH g_alt = GrammarH::GrammarH(words, mTerms);
+        g_alt.gen_fpta();
+        exit(0);*/
         Grammar::Grammar g = Grammar::Grammar(terms, 3, train_words, g.pcsg, make_pair(0, 0));
 
         /*load_grammar(g, "music_grammar_full_beatles"+ to_string(alpha) + "_" + to_string(p_ratio)+ "_" + to_string(index_p_file) +".txt");
@@ -577,7 +585,9 @@ int main(int argc, char** argv) {
         else if (training_method == 2)
             g.train(g.pcsg_metropolis_hastings, iterations, alpha, p_ratio, time_limit);
         else if (training_method == 4)
-            //load_grammar(g, "pcfg_grammar_" + to_string(index_p_file) + "_" + to_string(alpha) + "_" + to_string(p_ratio)+ "_" + to_string(index_p_file) +"_DEL.txt");
+            g.train(g.pcfg_pumping_inference_2, iterations, alpha, p_ratio, time_limit);
+        //load_grammar(g, "pcfg_grammar_" + to_string(index_p_file) + "_" + to_string(alpha) + "_" + to_string(p_ratio)+ "_" + to_string(index_p_file) +"_DEL.txt");
+        else if ( training_method == 5)
             cout << "training complete" << endl;
         g.print_grammar();
         if (training_method == 1)
@@ -602,6 +612,7 @@ int main(int argc, char** argv) {
                 recall +=1.0;
         }
         recall /= to_test.size();
+        //exit(0);
 
         /*Grammar::Grammar g2 = Grammar::Grammar(terms, 3, train_words, g.pcsg, make_pair(0, 0));;
         load_grammar(g2, "pcfg_grammar_" + to_string(index_p_file) + "_" + to_string(alpha) + "_" + to_string(p_ratio)+ "_" + to_string(index_p_file) +".txt");

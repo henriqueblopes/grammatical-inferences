@@ -27,8 +27,8 @@ namespace RuleH {
     public:
         std::vector<Symbol::Symbol> left;
         std::unordered_map<std::vector<Symbol::Symbol>,double, VectorHasher> right;
-
-        RuleH(const std::vector<Symbol::Symbol> &left, const std::unordered_map<std::vector<Symbol::Symbol>, double, VectorHasher> &right);
+        RuleH();
+        void print_ruleH();
     };
 }
 #endif//GRAMMATICAL_INFERENCES_RULEH_H

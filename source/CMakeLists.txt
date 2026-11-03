@@ -10,6 +10,7 @@ add_library(gInfer STATIC
         gInfer/RuleH.h
         gInfer/RuleH.cpp
         gInfer/GrammarH.h
+        gInfer/GrammarH.cpp
 )
 
 set_target_properties(gInfer PROPERTIES VERSION ${PROJECT_VERSION})

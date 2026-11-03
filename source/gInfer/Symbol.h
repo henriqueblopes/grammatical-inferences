@@ -29,6 +29,9 @@ public:
     Symbol(std::string name, size_t id, bool terminal, bool context);
 
     Symbol();
+    bool operator==(const Symbol &other) const
+    { return (id == other.id);
+    }
 
     [[nodiscard]] Symbol clone() const;
     [[maybe_unused]] void print_symbol() const;
