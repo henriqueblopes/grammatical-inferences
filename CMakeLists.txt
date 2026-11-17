@@ -60,7 +60,7 @@ if(POLICY CMP0167)
     cmake_policy(SET CMP0167 OLD)
 endif()
 
-find_package(Boost 1.70.0 COMPONENTS system filesystem serialization REQUIRED)
+find_package(Boost 1.90.0 COMPONENTS filesystem serialization REQUIRED)
 IF (Boost_FOUND)
     INCLUDE_DIRECTORIES(${Boost_INCLUDE_DIR})
     ADD_DEFINITIONS( "-DHAS_BOOST" )

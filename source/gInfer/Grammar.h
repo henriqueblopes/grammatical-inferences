@@ -23,7 +23,7 @@ class Grammar
 
 public:
     //Grammar();
-    enum training_method {n_gram_count, pfa_baum_welch, pfa_collapsed_gibbs_sample, pfa_alergia, pcfg_inside_outside, pcfg_metropolis_hastings, pcfg_gibbs_sampling, pcsg_metropolis_hastings, pcsg_gibbs_sampling, pcfg_pumping_inference, pcfg_pumping_inference_2};
+    enum training_method {n_gram_count, pfa_baum_welch, pfa_collapsed_gibbs_sample, pfa_alergia, pcfg_inside_outside, pcfg_metropolis_hastings, pcfg_gibbs_sampling, pcsg_metropolis_hastings, pcsg_gibbs_sampling, pcfg_pumping_inference, pcfg_pumping_inference_2, pcfg_regular_pumping_inference};
     enum grammar_type {n_gram, pfa, pcfg, pcsg};
     const double ALFA = 0.1;
     std::vector<Symbol::Symbol> terminals;
@@ -131,12 +131,14 @@ public:
     std::vector<std::vector<Rule::Rule>> find_pumping_rule_by_auto_similarity(Symbol::Symbol nt, std::set<int> &not_search_nts, std::map<int, std::pair<std::vector<std::pair<Symbol::Symbol, int>>, int>> compatible_lists, double p_ratio);
     std::vector<std::vector<Rule::Rule>> find_pumping_rule_by_auto_similarity_2(Symbol::Symbol nt, std::set<int> &not_search_nts, std::map<int, std::pair<std::vector<std::pair<Symbol::Symbol, int>>, int>> compatible_lists, double p_ratio);
     std::vector<std::vector<Rule::Rule>> find_pumping_rule_by_auto_similarity_3(Symbol::Symbol nt, std::set<int> &not_search_nts, std::map<int, std::pair<std::vector<std::pair<Symbol::Symbol, int>>, int>> compatible_lists, double p_ratio, std::map<int,std::vector<std::vector<Rule::Rule>>> &return_rules_u);
+    std::vector<std::vector<Rule::Rule>> find_regular_pumping_rule_by_auto_similarity(Symbol::Symbol nt, std::set<int> &not_search_nts, std::map<int, std::pair<std::vector<std::pair<Symbol::Symbol, int>>, int>> compatible_lists, double p_ratio, std::map<int,std::vector<std::vector<Rule::Rule>>> &return_rules_u);
     bool check_auto_similarity(std::vector<Symbol::Symbol> path_to_accept, Symbol::Symbol start);
     bool exist_empty_rule(std::vector<std::pair<std::vector<Symbol::Symbol>,std::pair<double, double>>> right);
     void build_rhs_until_empty_rule(Symbol::Symbol nt1, std::vector<std::pair<std::vector<Symbol::Symbol>, std::pair<double, double>>> &right, std::pair<std::vector<Symbol::Symbol>, std::pair<double, double>> rhs_pumping);
     void build_pumping_fronts();
     std::pair<int,int> find_first_compatible_pump();
     void find_v_w_x_z_from_path(std::vector<Symbol::Symbol> path, std::vector<Symbol::Symbol> &v, std::vector<Symbol::Symbol> &w, std::vector<Symbol::Symbol> &x, int v_size, int pumping_size, std::vector<Symbol::Symbol> z_path, std::vector<Symbol::Symbol> &z);
+    void find_y_z_from_path(std::vector<Symbol::Symbol> path, std::vector<Symbol::Symbol> &v, int v_size, int pumping_size, std::vector<Symbol::Symbol> z_path, std::vector<Symbol::Symbol> &z);
     int check_derivation_from_nt_with_v_w_x_z(Symbol::Symbol nt, std::vector<Symbol::Symbol> &v, std::vector<Symbol::Symbol> &w, std::vector<Symbol::Symbol> &x, std::vector<Symbol::Symbol> &z, int pumping_times, std::set<int> &nts_that_pumps);
     int check_derivation_from_nt_with_u_v_w_x_z(Symbol::Symbol nt, std::vector<Symbol::Symbol> &u, std::vector<Symbol::Symbol> &v, std::vector<Symbol::Symbol> &w, std::vector<Symbol::Symbol> &x, std::vector<Symbol::Symbol> &z, int pumping_times, std::set<int> &nts_that_pumps);
 
@@ -148,6 +150,7 @@ public:
     void super_duper_pumping_inference(double alpha, double p_ratio, double time_limite);
     void super_duper_pumping_inference_det(double alpha, double p_ratio, double time_limite);
     void super_duper_pumping_inference_det_2(double alpha, double p_ratio, double time_limite);
+    void super_duper_regular_pumping_inference(double alpha, double p_ratio, double time_limite);
     void pump_and_reduce_w(Rule::Rule &r);
     std::map<int, std::pair<std::vector<std::pair<Symbol::Symbol, int>>, int>> build_compatible_lists(double alpha);
     void build_concatenation_lists(std::set<int> not_search, std::map<int, std::pair<std::vector<std::pair<Symbol::Symbol, int>>, int>> &concatenation_lists);

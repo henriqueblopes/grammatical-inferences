@@ -49,7 +49,20 @@
  * 73 |a| = |b| raw* 62103 until length 18 (should exp with 12-14)
  * 74 2|a| = |b| 3098 until 15 (should exp with 12-15)
  * 75 |a| = |b| (with 12-14) 2000 test
- * 76 2|a| = |b| (with 12-15) 2000 test*/
+ * 76 2|a| = |b| (with 12-15) 2000 test
+ * 78 omphalos 2 281 train
+ * 80 omphalos 4 491 train
+ * 87 openjdk
+ * 88 NL1 100 train
+ * 89 NL2
+ * 90 NL3
+ * 91 NL4
+ * 92 NL5
+ * 93 NL6
+ * 94 NL7
+ * 95 NL8
+ * 96 NL9
+ */
 
 
 using namespace std;
@@ -141,7 +154,19 @@ int main(int argc, char** argv) {
 
     /*words = {{Symbol::Symbol("1", 1, true, false), Symbol::Symbol("1", 1, true, false), Symbol::Symbol("0", 0, true, false), Symbol::Symbol("1", 1, true, false)},
                                     {Symbol::Symbol("0", 0, true, false), Symbol::Symbol("0", 0, true,false),  Symbol::Symbol("1", 1, true,false),  Symbol::Symbol("1", 1,true,false)},
-                                                                            {Symbol::Symbol("0", 0, true, false), Symbol::Symbol("1", 1,true,false)}};*/
+                                                                                {Symbol::Symbol("0", 0, true, false), Symbol::Symbol("1", 1,true,false)}};*/
+
+    // READ OPENJDKPARSER DATASET
+    /*InputWords iw = InputWords(false, 20);
+    iw.read_words_open_jdk_parser();
+    exit(0);
+    */
+
+    // READ SCICLUNA DATASET
+    /*InputWords iw = InputWords(false, 20);
+    iw.read_words_scicluna();
+    exit(0);*/
+
      //READ BROWN DATASET
     //NotWorking
     /*InputWords iw = InputWords(false, 20);
@@ -230,7 +255,14 @@ int main(int argc, char** argv) {
     exit(0);*/
 
 
-
+    //CREATE NL8 DATASET
+    /*Grammar::Grammar g2 = Grammar::Grammar(terms, 1, words, g2.pcsg, std::make_pair(0, 0));
+    generate_NL8james(g2);
+    vector<vector<Symbol::Symbol>> words_nl8 = g2.generate_max_size_words_from_rules(12);
+    for (auto w: words_nl8) {
+        cout << w.size() << g2.convert_vector_to_string(w) << endl;
+    }
+    exit(0);*/
 
     /* CREATE |a| = |b|
     Grammar::Grammar g_mod_a_mod_b = Grammar::Grammar(terms, 1, mod_a_eq_mod_b, g_mod_a_mod_b.pfa, make_pair(0, 0));
@@ -496,6 +528,12 @@ int main(int argc, char** argv) {
         /*train_words.insert(train_words.end(), words.begin(),  words.begin()+1291);
         test_words.insert(test_words.end(), words.begin()+1291, words.end());*/
 
+        //NL8 - 208.spice.train
+        train_words.insert(train_words.end(), words.begin()+1000000,  words.end());
+        test_words.insert(test_words.end(), words.begin(), words.begin()+1000);
+        to_test = test_words;
+
+
         /*test_words.insert(test_words.end(), words.begin(), words.begin()+330913);
         train_words.insert(train_words.end(), words.begin()+330913,  words.end());*/
 
@@ -503,14 +541,16 @@ int main(int argc, char** argv) {
         train_words.insert(train_words.end(), words.begin()+words.size()/10,  words.end());*/
 
 
-        train_words = words; //to train with all words
+        //train_words = words; //to train with all words
+        /*train_words.insert(train_words.end(), words.begin(),  words.begin()+281);
+        test_words.insert(test_words.end(), words.begin()+281, words.end());*/
 
 
         //train_words.erase(train_words.begin()+1000000, train_words.end());
         //test_words = bigger_words;
 
-        test_words = to_test;
-        train_words = to_train;
+        /*test_words = to_test;
+        train_words = to_train;*/
         /*if (max_word_lenght == 10) {
             train_words.insert(train_words.end(), words.begin(),  words.begin()+8751);
             test_words.insert(test_words.end(), words.begin()+8751, words.end());
@@ -561,6 +601,8 @@ int main(int argc, char** argv) {
             g.g_tp = g.n_gram;
         else if (training_method == 4)
             g.g_tp = g.pcfg;
+        else if (training_method == 5)
+            g.g_tp = g.pcfg;
         else
             exit(-1);
 
@@ -578,6 +620,7 @@ int main(int argc, char** argv) {
 
 
         cout << "start training" << endl;
+        cout << train_words.size() << " words to train. " << test_words.size() << " words to test." << endl;
         if (training_method == 0)
             g.train(g.pfa_alergia, iterations, alpha, p_ratio, time_limit);
         else if (training_method == 1)
@@ -586,8 +629,10 @@ int main(int argc, char** argv) {
             g.train(g.pcsg_metropolis_hastings, iterations, alpha, p_ratio, time_limit);
         else if (training_method == 4)
             g.train(g.pcfg_pumping_inference_2, iterations, alpha, p_ratio, time_limit);
+        else if (training_method == 5)
+            g.train(g.pcfg_regular_pumping_inference, iterations, alpha, p_ratio, time_limit);
         //load_grammar(g, "pcfg_grammar_" + to_string(index_p_file) + "_" + to_string(alpha) + "_" + to_string(p_ratio)+ "_" + to_string(index_p_file) +"_DEL.txt");
-        else if ( training_method == 5)
+        else if ( training_method == 6)
             cout << "training complete" << endl;
         g.print_grammar();
         if (training_method == 1)
@@ -598,12 +643,13 @@ int main(int argc, char** argv) {
 
         double recall = 0.0;
         Grammar::Grammar g2 = Grammar::Grammar(terms, 1, words, g.pcsg, std::make_pair(0, 0));
-        generate_AC1(g2);
+        generate_NL8james(g2);
+        //generate_AC1(g2);
         g2.n_non_terminals = g2.non_terminals.size();
         g2.print_grammar();
         g2.convert_to_cnf_full();
         g2.print_grammar();
-        for (int j = 0 ; j < to_test.size(); j++) {
+        for (int j = 0 ; j < test_words.size(); j++) {
             vector<Symbol::Symbol> word_recall = g.generate_string(20);
             cout << "Word Recall "<< j <<": " << g2.convert_vector_to_string(word_recall);
             double wr_prob = g2.probabilistic_cky(word_recall);

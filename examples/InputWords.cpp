@@ -10,6 +10,94 @@
 
 InputWords::InputWords(bool timed, int n) : timed(timed), n_terminals(n) {}
 
+void InputWords::read_words_scicluna() {
+    fs::path p = fs::current_path().parent_path();
+    vector<vector<Symbol::Symbol>> input_words_entire;
+    fs::path p1 = (p /= "resources/ICGI2014-Dataset//Samples/NL8_Sample_Full.txt");
+    std::ifstream ifs (p1, std::ifstream::in);
+    ofstream ofs, ofsmap;
+    ofs.open ("NL8_Sample_Full.txt");
+    ofsmap.open("NL8_Sample_Full_map.txt");
+    map<string, int> map_char_symbol;
+    int i = 0;
+    int j=-1;
+    int k = 0;
+    while (ifs.good()) {
+        j++;
+        string s;
+        getline(ifs,s);
+        vector<Symbol::Symbol> word;
+        while (s.find(" ") != string::npos) {
+            int next_bar = s.find(" ");
+            string s2 = s.substr(0,next_bar);
+            s = s.substr(next_bar+1, string::npos);
+            if (map_char_symbol.find(s2) == map_char_symbol.end()) {
+                map_char_symbol[s2] = i;
+                i++;
+            }
+            word.emplace_back(Symbol::Symbol(to_string(map_char_symbol[s2]), map_char_symbol[s2], true, false));
+            k++;
+        }
+        if (!s.empty()) {
+            int next_bar = s.find(" ");
+            string s2 = s.substr(0,next_bar);
+            if (map_char_symbol.find(s2) == map_char_symbol.end()) {
+                map_char_symbol[s2] = i;
+                i++;
+            }
+            word.emplace_back(Symbol::Symbol(to_string(map_char_symbol[s2]), map_char_symbol[s2], true, false));
+            k++;
+            ofs << k;
+            for (auto sy: word) {
+                ofs << " " << sy.name;
+            }
+            ofs << endl;
+            k = 0;
+        }
+    }
+    ofs << j << " " << i;
+    ofs.close();
+    for (auto a: map_char_symbol) {
+        ofsmap << a.first << " " << a.second << endl;
+    }
+    ofsmap.close();
+}
+
+void InputWords::read_words_open_jdk_parser() {
+    fs::path p = fs::current_path().parent_path();
+    vector<vector<Symbol::Symbol>> input_words_entire;
+    fs::path p1 = (p /= "resources/url_data_openjdkparser/url_data_pos.txt");
+    std::ifstream ifs (p1, std::ifstream::in);
+    ofstream ofs, ofsmap;
+    ofs.open ("openjdkparserpos");
+    ofsmap.open("openjdkparserposmap.txt");
+    map<char, int> map_char_symbol;
+    int i = 0;
+    int j=0;
+    while (ifs.good()) {
+        j++;
+        string s;
+        getline(ifs,s);
+        vector<Symbol::Symbol> word;
+        ofs << s.size();
+        for (auto c: s) {
+            if (map_char_symbol.find(c) == map_char_symbol.end()) {
+                map_char_symbol[c] = i;
+                i++;
+            }
+            ofs << " " << map_char_symbol[c];
+        }
+        ofs << endl;
+    }
+    ofs << j << " " << i;
+    ofs.close();
+    for (auto a: map_char_symbol) {
+        ofsmap << a.first << " " << a.second << endl;
+    }
+    ofsmap.close();
+}
+
+
 void InputWords::read_words(bool is_entire_music) {
     fs::path p = fs::current_path().parent_path();
     vector<vector<Symbol::Symbol>> input_words_entire;

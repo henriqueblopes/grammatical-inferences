@@ -1,0 +1,29 @@
+S -> NP VP [1.0]
+NP -> Det1 N1 [0.5]
+NP -> Det2 N2 [0.5]
+VP -> Vt NP [0.3333333333]
+VP -> Vc PP [0.3333333333]
+VP -> Vi [0.3333333333]
+PP -> P NP [1.0]
+Det1 -> 'a' [0.5]
+Det1 -> 'the' [0.5]
+Det2 -> 'an' [0.5]
+Det2 -> 'thee' [0.5]
+Vt -> 'touches' [0.5]
+Vt -> 'covers' [0.5]
+Vc -> 'is' [1.0]
+Vi -> 'rolls' [0.5]
+Vi -> 'bounces' [0.5]
+N1 -> 'circle' [0.3333333333]
+N1 -> 'square' [0.3333333333]
+N1 -> 'triangle' [0.3333333333]
+N2 -> 'arc' [0.5]
+N2 -> 'octagon' [0.5]
+P -> 'above' [0.5]
+P -> 'below' [0.5]
+
+
+
+
+
+

@@ -47,6 +47,8 @@ public:
     InputWords(bool timed, int n);
     void read_words(bool is_entire_music);
     void read_words_beatles(bool is_entire_music);
+    void read_words_open_jdk_parser();
+    void read_words_scicluna();
     void read_words_brown();
     void read_words_conll2003();
     void read_words_brown_2();

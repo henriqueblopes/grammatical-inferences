@@ -201,6 +201,9 @@ void Grammar::Grammar::train(training_method algorithm, int iterations, double a
                 case pcfg_pumping_inference_2:
                     super_duper_pumping_inference_det_2(alpha_alergia, p_ratio, time_limite);
                     break;
+                case pcfg_regular_pumping_inference:
+                    super_duper_regular_pumping_inference(alpha_alergia, p_ratio, time_limite);
+                    break;
                 default:
                     inside_outside(iterations);
                     break;
@@ -7085,6 +7088,44 @@ void Grammar::Grammar::find_v_w_x_z_from_path(std::vector<Symbol::Symbol> path, 
     }
 
 }
+
+void Grammar::Grammar::find_y_z_from_path(std::vector<Symbol::Symbol> path, std::vector<Symbol::Symbol> &v, int v_size, int pumping_size, std::vector<Symbol::Symbol> z_path, std::vector<Symbol::Symbol> &z) {
+    reverse(path.begin(), path.end());
+    for (int i = 0 ; i < v_size; i ++) {
+        for (auto rhs: rules[path[i].id].right) {
+            if (rhs.first.size() == 2) {
+                if (rhs.first[1].id == path[i+1].id) {
+                    v.push_back(rhs.first[0]);
+                    break;
+                }
+            }
+        }
+    }
+
+    if (!z_path.empty()) {
+        reverse(z_path.begin(), z_path.end());
+        for (auto rhs: rules[path[path.size()-1].id].right) {
+            if (rhs.first.size() == 2) {
+                if (rhs.first[1].id == z_path[0].id) {
+                    z.push_back(rhs.first[0]);
+                    break;
+                }
+            }
+        }
+
+        for (int i = 0 ; i < z_path.size()-1; i ++) {
+            for (auto rhs: rules[z_path[i].id].right) {
+                if (rhs.first.size() == 2) {
+                    if (rhs.first[1].id == z_path[i+1].id) {
+                        z.push_back(rhs.first[0]);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+}
 bool Grammar::Grammar::check_reachable_node_from_nt_with_v_w_x_z(Symbol::Symbol nt, vector<Symbol::Symbol> &v, vector<Symbol::Symbol> &w, vector<Symbol::Symbol> &x, vector<Symbol::Symbol> &z, int pumping_times, int already_pumped_v) {
 
     if (already_pumped_v == 0)
@@ -8747,10 +8788,12 @@ bool Grammar::Grammar::rhs_generates_path(std::pair<std::vector<Symbol::Symbol>,
     vector<Symbol::Symbol> concated_word;
     for (int i = 0; i < path.size()-1; i++) {
         for (auto rhs: rules[path[i].id].right) {
-            if (!rhs.first[1].terminal) {
-                if (rhs.first[1].id == path[i+1].id) {
-                    concated_word.push_back(rhs.first[0]);
-                    break;
+            if (rhs.first.size() >= 2) {
+                if (!rhs.first[1].terminal) {
+                    if (rhs.first[1].id == path[i+1].id) {
+                        concated_word.push_back(rhs.first[0]);
+                        break;
+                    }
                 }
             }
         }
@@ -9370,7 +9413,7 @@ std::vector<std::vector<Rule::Rule>> Grammar::Grammar::find_pumping_rule_by_auto
                                     double total_words_p_u = 0;
                                     vector<Symbol::Symbol> u_aux = u;
 
-                                    for  (int p_i = 1;  w.size()+z.size()+p_i*(v.size()+x.size()) <= compatible_lists[p.id].second; p_i++) {
+                                    for  (int p_i = 2;  w.size()+z.size()+p_i*(v.size()+x.size()) <= compatible_lists[p.id].second; p_i++) {
                                         total_words_p_u += 1.0;
                                         set<int> possible_nts_that_pumps;
                                         int word_amount = check_derivation_from_nt_with_u_v_w_x_z(p, u, v, w, x, z, p_i, possible_nts_that_pumps);
@@ -9692,6 +9735,514 @@ void Grammar::Grammar::super_duper_pumping_inference_det_2(double alpha, double 
             not_search_nts.clear();
             map<int,std::vector<std::vector<Rule::Rule>>> return_rules_u;
             std::vector<std::vector<Rule::Rule>> new_rules = find_pumping_rule_by_auto_similarity_3(nt, not_search_nts, compatible_lists, p_ratio, return_rules_u);
+            for (int i = 0; i < new_rules.size();i++) {
+                //TODO Colocar regras de bombeamento de U na gramática
+            /*new_rules[0].right[0].second.first = 0.0;
+            new_rules[0].right[1].second.first = 0.0;*/
+                std::pair<std::vector<Symbol::Symbol>,std::pair<double, double>> rhs_no_p = new_rules[i][0].right[ new_rules[i][0].right.size()-1];
+                for (int j = 0; j < new_rules[i][0].right.size()-1; j++) {
+                    bool is_w = true;
+                    for (auto w: new_rules[i][0].right[j].first) {
+                        if (w.name.find("!#$") != string::npos)
+                            is_w = false;
+
+                    }
+                    if (is_w) {
+                        swap(new_rules[i][0].right[ new_rules[i][0].right.size()-1], new_rules[i][0].right[j]);
+                    }
+                }
+
+                if (new_rules[i][0].freq() > 0.0 && new_rules[i][0].right[new_rules[i][0].right.size()-1].second.first > 0.0) {
+
+                    //pump_and_reduce_w(new_rules[0]);
+                    for (auto & rhs: new_rules[i][0].right)
+                        for (auto & s: rhs.first)
+                            if (s.name.compare(new_rules[i][0].left[0].name) == 0)
+                                s.name += "." + to_string(i);
+                    new_rules[i][0].left[0].name += "." + to_string(i);
+                    new_rules[i][1].right[0].first[0].id = n_non_terminals; //cout << " P-Rule accepted";
+                    new_rules[i][1].right[0].first[0].name += "." + to_string(i);
+                    n_non_terminals++;
+                    pumping_nts.push_back(new_rules[i][1].right[0].first[0]);
+                    pumping_rules.push_back(new_rules[i][0]);
+                    pumped_rules.push_back(new_rules[i][1]);
+                    pumped_nts.push_back(new_rules[i][1].left[0]);
+                    //TODO o W não vai pra ultima regra. Talvez seja problema na hora de inserir a regra de concatenação
+                }
+            }
+            for (auto ntpa: return_rules_u) {
+
+                int idx;
+                Symbol::Symbol ntp_i_aux;
+                string s_aux2;
+                for (auto ntp_i: pumping_nts) {
+                    size_t pos = ntp_i.name.find(non_terminals[ntpa.first].name);
+                    char c_aux = ntp_i.name[ntp_i.name.find(non_terminals[ntpa.first].name)+ non_terminals[ntpa.first].name.size()];
+                    if (ntp_i.name.find(non_terminals[ntpa.first].name) != string::npos && ntp_i.name[ntp_i.name.find(non_terminals[ntpa.first].name)+ non_terminals[ntpa.first].name.size()] == '.') {
+                        ntp_i_aux = ntp_i;
+                        s_aux2 = ntp_i_aux.name.substr(ntp_i_aux.name.find(non_terminals[ntpa.first].name)+ non_terminals[ntpa.first].name.size()+1, string::npos);
+
+                    }
+                }
+                idx = stoi(s_aux2)+1;
+                for (int i = 0; i < ntpa.second.size();i++) {
+                    for (int j = 0; j < ntpa.second[i][0].right.size()-1; j++) {
+                        bool is_w = true;
+                        for (auto w: ntpa.second[i][0].right[j].first) {
+                            if (w.name.find("!#$") != string::npos)
+                                is_w = false;
+
+                        }
+                        if (is_w) {
+                            swap(ntpa.second[i][0].right[ ntpa.second[i][0].right.size()-1], ntpa.second[i][0].right[j]);
+                        }
+                    }
+                    if (ntpa.second[i][0].freq() > 0.0 && ntpa.second[i][0].right[ntpa.second[i][0].right.size()-1].second.first > 0.0) {
+                        for (auto & rhs: ntpa.second[i][0].right)
+                            for (auto & s: rhs.first)
+                                if (s.name.compare(ntpa.second[i][0].left[0].name) == 0)
+                                    s.name += "." + to_string(i+idx);
+                        ntpa.second[i][0].left[0].name += "." + to_string(i+idx);
+                        ntpa.second[i][1].right[0].first[0].id = n_non_terminals; //cout << " P-Rule accepted";
+                        ntpa.second[i][1].right[0].first[0].name += "." + to_string(i+idx);
+                        n_non_terminals++;
+                        pumping_nts.push_back(ntpa.second[i][1].right[0].first[0]);
+                        pumping_rules.push_back(ntpa.second[i][0]);
+                        pumped_rules.push_back(ntpa.second[i][1]);
+                        pumped_nts.push_back(ntpa.second[i][1].left[0]);
+                    }
+                }
+            }
+        }
+        count_nt++;
+        if (time_limite < std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - startIt).count()/1000) {
+            cout << "   Time Limit Reached" << endl;
+            break;
+        }
+    }
+    non_terminals.insert(non_terminals.end(), pumping_nts.begin(), pumping_nts.end());
+    for (auto r: pumped_rules) {
+
+            rules[r.left[0].id].right.insert(rules[r.left[0].id].right.end(), r.right.begin(), r.right.end());
+        /*if (!verify_nt_in_subtree_if_any_pumped_not_equal(r.left[0], pumped_nts)) {
+            rules[r.left[0].id].right = r.right;
+
+        } else {*/
+
+        //}
+    }
+
+    std::vector<std::vector<Symbol::Symbol>> paths_to_nt_comp;
+    set<int> is_pumping;
+    partialTime = std::chrono::steady_clock::now() - startPartial;
+    iterationTime = std::chrono::steady_clock::now() - startIt;
+    cout << "Time Until Pumping Rules: " << std::chrono::duration_cast<std::chrono::milliseconds>(iterationTime).count() << endl;
+    cout << "Time Only Pumping Rules: " << std::chrono::duration_cast<std::chrono::milliseconds>(partialTime).count() << endl;
+    print_grammar();
+    auto startConcatRules = std::chrono::steady_clock::now();
+    cout << "Creating Concat Rules..." << endl;
+    startPartial = std::chrono::steady_clock::now();
+    int crn = 0;
+    int id_debug = 372;
+    for (auto nt: compatible_lists) {
+        if (nt.first == id_debug)
+            cout <<"";
+        if ((crn+1) % (compatible_lists.size()/10) == 0 )
+            cout << "   Concat Rules at " << (100.0*(crn)/(compatible_lists.size()*1.0)) << "%" << endl;
+        if (!nt.second.first.empty()) {
+            for (auto nt_comp : nt.second.first) {
+                if (nt_comp.first.id == 813)
+                    cout << "";
+                std::vector<Symbol::Symbol> path;
+                path.push_back(nt_comp.first);
+                while (path[path.size()-1].id != nt.first) {
+                    for (auto r: rules) {
+                        bool back_nt_found = false;
+                        for (auto rhs: r.right) {
+                            if (rhs.first.size() == 2 && rhs.first[0].name[0] != '!') {
+                                if (rhs.first[1].id == path[path.size()-1].id) {
+                                    path.push_back(r.left[0]);
+                                    back_nt_found = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (back_nt_found)
+                            break;
+                    }
+                }
+                reverse(path.begin(), path.end());
+                paths_to_nt_comp.push_back(path);
+                auto rhs_last = rules[nt_comp.first.id].right[rules[nt_comp.first.id].right.size()-1];
+                double freq = rules[nt_comp.first.id].freq();
+                auto right =rules[nt_comp.first.id].right;
+                //rules[nt_comp.first.id].right.clear();
+                std::pair<std::vector<Symbol::Symbol>,std::pair<double, double>> rhs;
+                rhs.first.push_back(non_terminals[nt.first]); rhs.second.first = freq;
+                //rules[nt_comp.first.id].right.push_back(rhs);
+                rules[nt_comp.first.id].right = rules[nt.first].right;
+                rules[nt_comp.first.id].right.insert(rules[nt_comp.first.id].right.end(), rules[nt.first].right.begin(), rules[nt.first].right.end());
+                /*if (rules[nt_comp.first.id].right[rules[nt_comp.first.id].right.size()-1].first[0].name.empty())
+                    rules[nt_comp.first.id].right.push_back(rhs_last);
+                else
+                    rules[nt_comp.first.id].right[rules[nt_comp.first.id].right.size()-1].second.first += rhs_last.second.first;*/
+                is_pumping.insert(nt_comp.first.id);
+            }
+            int pcrn = 0;
+            for (auto rhs: rules[nt.first].right) {
+                if ((pcrn+1) % (compatible_lists.size()/10) == 0 ) {
+                    cout << "       Pumṕing Concat Rules at " << (100.0*(pcrn)/(compatible_lists.size()*1.0)) << "%" << endl;
+                }
+                if (rhs.first[0].name[0] == '!') {
+
+                            for (auto & r: pumping_rules) {
+                                if (r.left[0].name.compare(rhs.first[0].name) == 0) {
+                                    Rule::Rule aux_rule = r;
+                                    for (std::pair<std::vector<Symbol::Symbol>,std::pair<double, double>> & rhs2: r.right) {
+                                        for (auto path: paths_to_nt_comp) {
+                                            if (rhs_generates_path(rhs2, aux_rule, path)) {
+                                                std::pair<std::vector<Symbol::Symbol>,std::pair<double, double>> concat_rhs;
+                                                //TODO ao inves de dividir por 2, colocar o quanto o NT gera a nova subarvore. Ou não. Acho que ta certo.
+                                                concat_rhs.second.first = rhs2.second.first/2;
+                                                concat_rhs.first = rhs2.first;
+                                                concat_rhs.first.push_back(r.left[0]);
+                                                rhs2.second.first /= 2;
+                                                aux_rule.right.insert(aux_rule.right.end()-1, concat_rhs);
+                                            }
+                                        }
+
+                                    }
+                                    r = aux_rule;
+                                    break;
+                                }
+                            }
+                            if (convert_vector_to_string(rhs.first).compare("!#$%.189 1 1 1 1 1 1") == 0)
+                                cout << "";
+                            cout << "       P-rule Checked " << nt.first << " - " << convert_vector_to_string(rules[nt.first].left) << " -> " <<convert_vector_to_string(rhs.first) << endl;
+                }
+            }
+        }
+        crn++;
+    }
+    print_grammar();
+    vector<Rule::Rule> aux_rules;
+    vector<Symbol::Symbol> aux_nts;
+    queue<Symbol::Symbol> nt_queue;
+    nt_queue.push(non_terminals[0]);
+
+    while (!nt_queue.empty()) {
+        aux_rules.push_back(rules[nt_queue.front().id]);
+        aux_nts.push_back(nt_queue.front());
+        if (is_pumping.find(nt_queue.front().id) == is_pumping.end()) {
+            for (auto rhs: rules[nt_queue.front().id].right) {
+                if (rhs.first.size() == 2) {
+                    if (rhs.first[0].name[0] != '!')  {
+                        nt_queue.push(rhs.first[1]);
+                    }
+                }
+            }
+        }
+        nt_queue.pop();
+    }
+
+
+
+
+    aux_rules.insert(aux_rules.end(), pumping_rules.begin(), pumping_rules.end());
+    for (auto pr: pumping_rules)
+        aux_nts.push_back( pr.left[0]);
+    rules = aux_rules;
+    non_terminals = aux_nts;
+
+    set<int> is_pumping_aux;
+    for (int i = 0; i < non_terminals.size(); i++) {
+        if ( is_pumping.find(non_terminals[i].id) != is_pumping.end()) {
+            is_pumping.erase(non_terminals[i].id);
+            is_pumping_aux.insert(i);
+        }
+        non_terminals[i].id = i;
+    }
+    n_non_terminals = non_terminals.size();
+    is_pumping = is_pumping_aux;
+
+    for (int i = 0; i < rules.size(); i ++) {
+        for (int j = 0; j < rules[i].left.size(); j++)
+            rules[i].left[j] = find_symbol_in_vector_by_name(rules[i].left[j].name, non_terminals);
+        for (int j = 0; j < rules[i].right.size(); j++)
+            for (int k = 0; k < rules[i].right[j].first.size(); k++)
+                if (!rules[i].right[j].first[k].terminal)
+                    rules[i].right[j].first[k] = find_symbol_in_vector_by_name(rules[i].right[j].first[k].name, non_terminals);
+    }
+
+    nullify_unreacheble_rules(is_pumping);
+    remove_unused_rules();
+    for (auto & r: rules)
+        remove_unused_rule_zero_righties(r.right);
+    generate_nt_for_t();
+    normalize_probs();
+    iterationTime = std::chrono::steady_clock::now() - startIt;
+    partialTime = std::chrono::steady_clock::now() - startPartial;
+    cout << "Concat Rules Only Time : " << std::chrono::duration_cast<std::chrono::milliseconds>(partialTime).count() << endl;
+    cout << "RunTime: " << std::chrono::duration_cast<std::chrono::milliseconds>(iterationTime).count() << endl;
+    //print_grammar();
+}
+
+std::vector<std::vector<Rule::Rule>> Grammar::Grammar::find_regular_pumping_rule_by_auto_similarity(Symbol::Symbol nt, set<int> &not_search_nts, std::map<int, std::pair<std::vector<std::pair<Symbol::Symbol, int>>, int>> compatible_lists, double p_ratio, std::map<int,std::vector<std::vector<Rule::Rule>>> &return_rules_u) {
+    queue<Symbol::Symbol> queue_symbol;
+    queue_symbol.push(nt);
+    map<int, vector<tuple<vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, set<int>, int, int>>> nts_pumpings;
+    map<int,map<int, vector<tuple<vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, set<int>, int, int>>>> nts_pumpings_u;
+    while (!queue_symbol.empty()) {
+        for (auto rhs: rules[queue_symbol.front().id].right) {
+            if (rhs.first.size() == 2) {
+                queue_symbol.push(rhs.first[1]);
+            }
+        }
+        bool flag = exist_empty_rule(rules[queue_symbol.front().id].right);
+        if (flag)
+            cout << "";
+        if (flag) {
+
+            int frequency = 0;
+            int amount = 0;
+            vector<Symbol::Symbol> z_path;
+            vector<Symbol::Symbol> path_to_accept;
+            path_to_accept.push_back(queue_symbol.front());
+            while (path_to_accept[path_to_accept.size()-1].id != nt.id) {
+                for (auto r: rules) {
+                    bool back_nt_found = false;
+                    for (auto rhs: r.right) {
+                        if (rhs.first.size() == 2) {
+                            if (rhs.first[1].id == path_to_accept[path_to_accept.size()-1].id) {
+                                path_to_accept.push_back(r.left[0]);
+                                back_nt_found = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (back_nt_found)
+                        break;
+
+                }
+            }
+            /*cout  << path_to_accept[0].name << endl;
+            cout <<"";*/
+
+            while (path_to_accept.size() > 1) {
+
+                int count_repeatence = 0;
+                vector<Symbol::Symbol> u;
+                vector<Symbol::Symbol> v;
+                vector<Symbol::Symbol> w;
+                vector<Symbol::Symbol> x;
+                vector<Symbol::Symbol> z;
+                vector<Symbol::Symbol> null_v;
+                /*double total_yielded_words_p = 0;
+                double total_words_p = 0;*/
+                vector<Symbol::Symbol> path_to_initial;
+                path_to_initial.push_back(nt);
+                while (path_to_initial[path_to_initial.size()-1].id != 0) {
+                    for (auto r: rules) {
+                        bool back_nt_found = false;
+                        for (auto rhs: r.right) {
+                            if (rhs.first.size() == 2) {
+                                if (rhs.first[1].id == path_to_initial[path_to_initial.size()-1].id) {
+                                    path_to_initial.push_back(r.left[0]);
+                                    u.push_back(rhs.first[0]);
+                                    back_nt_found = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (back_nt_found)
+                            break;
+
+                    }
+                }
+                reverse(u.begin(), u.end());
+                reverse(path_to_initial.begin(), path_to_initial.end());
+
+
+                bool exist_derivation = true;
+
+                bool found_rule = false;
+                for (int mod_v  = path_to_accept.size()-1;  mod_v < path_to_accept.size(); mod_v++) {
+                    //for (int mod_x = 0; mod_x < path_to_accept.size() - 1; mod_x++) {
+                        int pumpings_use = 1;
+                        int pumpings_use_u = 0;
+                        //find_v_w_x_z_from_path(path_to_accept, v, w, x, mod_v, mod_v+mod_x, z_path, z);
+                        find_y_z_from_path(path_to_accept, v, mod_v, mod_v, z_path, z);
+                        //cout << endl <<  "v " << convert_vector_to_string(v) << ", w " << convert_vector_to_string(w) << ", x " << convert_vector_to_string(x) << ", z " << convert_vector_to_string(z) ;
+                        double total_yielded_words_p = 0;
+                        double total_words_p = 0;
+                        set<int> nts_that_pumps;
+                        set<int> nts_that_pumps_u;
+                        for  (int p_i = 2;  w.size()+z.size()+p_i*(v.size()+x.size()) <= compatible_lists[nt.id].second; p_i++) {
+                            total_words_p += 1.0;
+                            set<int> possible_nts_that_pumps;
+                            int word_amount = check_derivation_from_nt_with_v_w_x_z(nt, v, w, x, z, p_i, possible_nts_that_pumps);
+                            if (word_amount > 0) {
+                                total_yielded_words_p += 1.0;
+                                pumpings_use += p_i*word_amount;
+                                nts_that_pumps.merge(possible_nts_that_pumps);
+                            }
+                        }
+                        // TODO parametriza total 2 para algum parametro do método
+                        if (total_yielded_words_p/total_words_p > p_ratio && total_yielded_words_p >= 1) {
+                            // e nts_that_pumps vazio
+                            //cout << endl << "          found P-RULE! " << "u " << path_to_accept[path_to_accept.size()-1].name << ", v " << convert_vector_to_string(v) << ", w " << convert_vector_to_string(w) << ", x " << convert_vector_to_string(x) << ", z " << convert_vector_to_string(z) << ", p_use: " << pumpings_use;
+                            nts_pumpings[queue_symbol.front().id].push_back(make_tuple(v, w, x, z, nts_that_pumps, queue_symbol.front().id, pumpings_use));
+                            found_rule = true;
+
+                            //TODO verificar se o bombeamento encontrado pode ser colocado em algum lugar de u
+                            if (!u.empty()) {
+                                vector<Symbol::Symbol> path_to_initial_minus_last = path_to_initial;
+                                path_to_initial_minus_last.erase(path_to_initial_minus_last.end()-1, path_to_initial_minus_last.end());
+                                for (auto p: path_to_initial_minus_last) {
+                                    double total_yielded_words_p_u = 0;
+                                    double total_words_p_u = 0;
+                                    vector<Symbol::Symbol> u_aux = u;
+
+                                    for  (int p_i = 1;  w.size()+z.size()+p_i*(v.size()+x.size()) <= compatible_lists[p.id].second; p_i++) {
+                                        total_words_p_u += 1.0;
+                                        set<int> possible_nts_that_pumps;
+                                        int word_amount = check_derivation_from_nt_with_u_v_w_x_z(p, u, v, w, x, z, p_i, possible_nts_that_pumps);
+                                        if (word_amount > 0) {
+                                            total_yielded_words_p_u += 1.0;
+                                            pumpings_use_u += p_i*word_amount;
+                                            nts_that_pumps_u.merge(possible_nts_that_pumps);
+                                        }
+
+                                    }
+                                    u_aux.erase(u_aux.begin(), u_aux.begin()+1);
+                                    if (total_yielded_words_p_u/total_words_p_u > p_ratio && total_yielded_words_p_u >= 1) {
+                                        //cout << " u: " << convert_vector_to_string(u_aux) << " v: " << convert_vector_to_string(v) << " w: " << convert_vector_to_string(w) << " x: " << convert_vector_to_string(x) << " z: " << convert_vector_to_string(z) << " nt: " << p.name << endl;
+                                        //cout << "\ttotal words p_u: " << total_words_p_u  << " - total_yielded_words_p_u: " << total_yielded_words_p_u <<  endl << endl;
+                                        nts_pumpings_u[p.id][queue_symbol.front().id].push_back(make_tuple(v, w, x, z, nts_that_pumps_u, queue_symbol.front().id, pumpings_use_u));
+
+                                    }
+                                    nts_that_pumps_u.clear();
+
+
+                                }
+                            }
+
+                        }
+                        else if (total_yielded_words_p > 1.0){
+                            //cout << endl <<  "          not found P-RULE! " << "u "<< path_to_accept[path_to_accept.size()-1].name << ", v " << convert_vector_to_string(v) <<  ", w " << convert_vector_to_string(w) << ", x " << convert_vector_to_string(x) << ", z " << convert_vector_to_string(z) << ", total words: " << total_yielded_words_p <<  ", ratio: " << total_yielded_words_p/total_words_p;
+                        }
+                        /*if (found_rule)
+                            break;*/
+                        x.clear();
+                        w.clear();
+                        v.clear();
+                        z.clear();
+                    //}
+                    /*if (found_rule)
+                        break;*/
+
+                }
+                z_path.push_back(path_to_accept[0]);
+                path_to_accept.erase(path_to_accept.begin(), path_to_accept.begin()+1);
+            }
+        }
+        queue_symbol.pop();
+    }
+    //Tuple<v, w, x, z, gen_words,  pump_nt , pump_times,
+    vector<tuple<vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, set<int>, int, int>> all_vwxy_for_nt;
+    vector<tuple<vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, set<int>, int, int>> cover_vwxy;
+    for (auto cr: nts_pumpings) {
+        for (auto cr2: cr.second)
+            all_vwxy_for_nt.push_back(cr2);
+    }
+    sort(all_vwxy_for_nt.begin(), all_vwxy_for_nt.end(), sort_vwxy_by_count);
+    set<int> set_cover_words;
+    for (auto cr: all_vwxy_for_nt) {
+        for (auto cw: get<4>(cr)) {
+            if (set_cover_words.find(cw) == set_cover_words.end()) {
+                for (auto cw2: get<4>(cr))
+                    set_cover_words.insert(cw2);
+                cover_vwxy.push_back(cr);
+                break;
+            }
+        }
+    }
+    std::vector<std::vector<Rule::Rule>> return_rules = mount_pumping_rules_wz_3(all_vwxy_for_nt, not_search_nts, nt, compatible_lists[nt.id].second);
+
+    //map<int,std::vector<std::vector<Rule::Rule>>> return_rules_u;
+    for (auto ntsp_u: nts_pumpings_u) {
+        vector<tuple<vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, set<int>, int, int>> all_vwxy_for_nt_u;
+        vector<tuple<vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, vector<Symbol::Symbol>, set<int>, int, int>> cover_vwxy_u;
+        for (auto cr: ntsp_u.second) {
+            for (auto cr2: cr.second)
+                all_vwxy_for_nt_u.push_back(cr2);
+        }
+        sort(all_vwxy_for_nt_u.begin(), all_vwxy_for_nt_u.end(), sort_vwxy_by_count);
+        set<int> set_cover_words_u;
+        for (auto cr: all_vwxy_for_nt_u) {
+            for (auto cw: get<4>(cr)) {
+                if (set_cover_words_u.find(cw) == set_cover_words_u.end()) {
+                    for (auto cw2: get<4>(cr))
+                        set_cover_words_u.insert(cw2);
+                    cover_vwxy_u.push_back(cr);
+                    break;
+                }
+            }
+        }
+        //cout << "mounting rules " << ntsp_u.first << endl;
+        return_rules_u[ntsp_u.first] = mount_pumping_rules_wz_3(all_vwxy_for_nt_u, not_search_nts, non_terminals[ntsp_u.first], compatible_lists[ntsp_u.first].second);
+        //cout << "finish mounting rules " << ntsp_u.first << endl;
+    }
+    return return_rules;
+}
+
+void Grammar::Grammar::super_duper_regular_pumping_inference(double alpha, double p_ratio, double time_limite) {
+    //TODO fazer o concat gerar bombeamento caso ele não exista. Obs: Acho que não precisa.
+    std::chrono::duration<double> iterationTime = std::chrono::steady_clock::now() -  std::chrono::steady_clock::now();
+    std::chrono::duration<double> partialTime = std::chrono::steady_clock::now() -  std::chrono::steady_clock::now();
+    auto startIt = std::chrono::steady_clock::now();
+    non_terminals.clear();
+    rules.clear();
+    n_non_terminals = 0;
+    gen_fpta();
+
+    //print_grammar();
+    /*normalize_probs();
+    return;*/
+    /*for (auto & r: rules)
+        for (auto & rhs: r.right)
+            if (rhs.second.first > 0.0)
+                rhs.second.first = 1.0;*/
+    /*print_grammar();
+    //cout <<" Finished FPTA" << endl;
+    int nt1i = 0;
+    int nt2i = 6;
+
+    fpta_pumping_compatible_tree_det(non_terminals[nt1i], non_terminals[nt2i],alpha, rules, non_terminals);
+    return;*/
+    set<int> not_search_nts;
+    std::map<int, std::pair<std::vector<std::pair<Symbol::Symbol, int>>, int>> compatible_lists = build_height_lists();
+    auto startPartial = std::chrono::steady_clock::now();
+    build_concatenation_lists(not_search_nts, compatible_lists);
+    not_search_nts.clear();
+    vector<Rule::Rule> pumped_rules;
+    vector<Rule::Rule> pumping_rules;
+    vector<Symbol::Symbol> pumped_nts;
+    vector<Symbol::Symbol> pumping_nts;
+    iterationTime = std::chrono::steady_clock::now() - startIt;
+    partialTime = std::chrono::steady_clock::now() - startPartial;
+    cout << "Time Only Concatenation Lists: " << std::chrono::duration_cast<std::chrono::milliseconds>(partialTime).count() << endl;
+    cout << "Time Until Concatenation Lists: " << std::chrono::duration_cast<std::chrono::milliseconds>(iterationTime).count() << endl;
+    startPartial = std::chrono::steady_clock::now();
+    int count_nt  = 0;
+
+    for (auto nt: non_terminals) {
+        if ((count_nt+1) % (n_non_terminals/10) == 0 )
+            cout << "   Pumping inference at " << (100.0*(count_nt)/(n_non_terminals*1.0)) << "%" << endl;
+        if (not_search_nts.find(nt.id) == not_search_nts.end()) {
+            not_search_nts.clear();
+            map<int,std::vector<std::vector<Rule::Rule>>> return_rules_u;
+            std::vector<std::vector<Rule::Rule>> new_rules = find_regular_pumping_rule_by_auto_similarity(nt, not_search_nts, compatible_lists, p_ratio, return_rules_u);
             for (int i = 0; i < new_rules.size();i++) {
                 //TODO Colocar regras de bombeamento de U na gramática
             /*new_rules[0].right[0].second.first = 0.0;
